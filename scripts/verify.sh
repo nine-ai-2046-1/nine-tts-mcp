@@ -129,6 +129,12 @@ SIZE="$(echo "$CODE" | cut -d'|' -f3)"
 if [[ "${SIZE:-0}" -gt 2000 ]]; then ok "音檔大小 ${SIZE} bytes"; else bad "音檔大小" "$SIZE"; fi
 if file "$AUDIO_TMP" | grep -qi 'Audio\|MPEG\|ID3'; then ok "檔案係真 mp3"; else bad "檔案係真 mp3" "$(file "$AUDIO_TMP")"; fi
 
+# HEAD 探測：好多 player / 下載器 / CDN 會先問 HEAD，唔支援就會當檔案唔存在
+HDR="$(curl -sSI --max-time 30 "$DL" | tr -d '\r')"
+check "HEAD 探測 → 200" "$(echo "$HDR" | head -1 | awk '{print $2}')" "200"
+check "HEAD content-type = audio/mpeg" "$(echo "$HDR" | awk -F': ' 'tolower($1)=="content-type"{print $2}')" "audio/mpeg"
+check "HEAD 帶 .mp3 檔名" "$(echo "$HDR" | grep -c 'filename="nine-tts-.*\.mp3"')" "1"
+
 echo
 echo "[6] 下載保護"
 BAD_TOKEN="$(python3 - "$DL" <<'PY'

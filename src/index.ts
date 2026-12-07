@@ -40,7 +40,7 @@ function cors(response: Response): Response {
   return new Response(response.body, { status: response.status, headers });
 }
 
-async function handleAudio(env: Env, url: URL, id: string): Promise<Response> {
+async function handleAudio(env: Env, url: URL, id: string, headOnly = false): Promise<Response> {
   const token = url.searchParams.get("t");
   if (!token) return json({ ok: false, error: "missing_token" }, 401);
 
@@ -58,7 +58,7 @@ async function handleAudio(env: Env, url: URL, id: string): Promise<Response> {
     ? Math.max(0, Math.floor((Date.parse(job.expiresAt) - Date.now()) / 1000))
     : 0;
 
-  return new Response(audio, {
+  return new Response(headOnly ? null : audio, {
     status: 200,
     headers: {
       "content-type": "audio/mpeg",
@@ -155,10 +155,12 @@ export default {
     }
 
     // 音檔下載：靠 job 內的一次性 token，唔需要 gate（方便電話／瀏覽器直接開）
-    if (path.startsWith("/audio/") && request.method === "GET") {
+    // HEAD 一齊接受：好多 player / CDN / 下載器會先探 HEAD，唔支援會被當成檔案唔存在
+    if (path.startsWith("/audio/") && (request.method === "GET" || request.method === "HEAD")) {
       const id = path.slice("/audio/".length);
       if (!/^[a-f0-9]{32}$/.test(id)) return json({ ok: false, error: "bad_id" }, 400);
-      return cors(await handleAudio(env, url, id));
+      const res = await handleAudio(env, url, id, request.method === "HEAD");
+      return cors(res);
     }
 
     if (path === "/__health") {

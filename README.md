@@ -49,7 +49,7 @@ curl -sS https://nine-tts-mcp.gee2046.com/mcp \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'
 ```
 
-完整端到端自檢：`bash scripts/verify.sh`（41 項，會真的合成一段 13 字的粵語，並實測 rpm 429）。
+完整端到端自檢：`bash scripts/verify.sh`（44 項，會真的合成一段 13 字的粵語，實測 rpm 429 與 HEAD 探測）。
 
 ## MCP client 設定
 
@@ -217,7 +217,7 @@ scripts/
   gate-add / gate-list                    一機一 gate
   logs                                   逐日呼叫紀錄
   azure-usage                            同 Azure 官方用量對帳
-  verify.sh                              41 項端到端驗證
+  verify.sh                              44 項端到端驗證
 docs/
   specs/           設計規格
   edge/            WAF 規則權威 JSON

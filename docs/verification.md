@@ -1,5 +1,23 @@
 # 驗證紀錄
 
+## 2026-12-07 — v0.2.1 下載端 header 修正（HEAD 支援）
+
+環境：`nine-tts-mcp.gee2046.com`（Worker version `9767803b`）。
+
+```
+== PASS=44 FAIL=0 ==
+```
+
+原因：`/audio/<id>` 原本只接受 GET，**HEAD 回 404**。好多播放器、下載器、CDN 會先發 HEAD
+探測檔案存唔存在，一見 404 就當檔案冇咗 → 表現成「下載唔到 / 認唔出檔案類型」。
+修正後 HEAD 回 200，`content-type: audio/mpeg`、`content-length`、`content-disposition` 齊，
+新增 3 項驗證（HEAD 200、HEAD audio/mpeg、HEAD 帶 .mp3 檔名）。
+
+另註：`/audio/<id>` 的 GET 一直都有正確 `content-type: audio/mpeg` 與
+`content-disposition: inline; filename="nine-tts-xxxxxxxx.mp3"`，服務本身冇問題；
+曾出現「下載認唔出類型」是交付通道（通用檔案上傳 CDN 回 `application/octet-stream`）造成，
+音檔交付改用 `mediakit-cli audio transcode-audio` 後回 `audio/mpeg`。
+
 ## 2026-12-07 — v0.2.0 per-agent 限流改用 Durable Object
 
 環境：`nine-tts-mcp.gee2046.com`（Worker version `93126ab5`）、Azure `f0-speech-eastasia`（F0, eastasia）。
