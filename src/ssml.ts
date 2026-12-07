@@ -59,16 +59,33 @@ export function preview(raw: string, n = 30): string {
   return chars.length <= n ? normalized : chars.slice(0, n).join("") + "…";
 }
 
-export function buildSsml(text: string, voice: string): string {
+/** 語速範圍（相對百分比）：-50%（慢一半）到 +100%（快一倍）。0 = 原速。 */
+export const RATE_MIN = -50;
+export const RATE_MAX = 100;
+
+/** 收窄到合法範圍並取整；非數字回 0。 */
+export function normalizeRate(raw: unknown): number {
+  const n = typeof raw === "number" ? raw : Number(raw);
+  if (!Number.isFinite(n)) return 0;
+  const v = Math.round(n);
+  if (v < RATE_MIN) return RATE_MIN;
+  if (v > RATE_MAX) return RATE_MAX;
+  return v;
+}
+
+export function buildSsml(text: string, voice: string, rate = 0): string {
   const lang = voiceLang(voice);
+  const body = rate === 0
+    ? escapeXml(text)
+    : `<prosody rate='${rate > 0 ? "+" : ""}${rate}%'>${escapeXml(text)}</prosody>`;
   return (
     `<speak version='1.0' xmlns='http://www.w3.org/2001/10/synthesis' xml:lang='${lang}'>` +
-    `<voice name='${voice}'>${escapeXml(text)}</voice></speak>`
+    `<voice name='${voice}'>${body}</voice></speak>`
   );
 }
 
 /** 粗略估算語音長度（秒），只作提示用：中文約 4.5 字／秒，英文約 15 字元／秒。 */
-export function estimateSeconds(chars: number, voice: string): number {
+export function estimateSeconds(chars: number, voice: string, rate = 0): number {
   const perSecond = voiceLang(voice).startsWith("en") ? 15 : 4.5;
-  return Math.round(chars / perSecond);
+  return Math.max(1, Math.round(chars / (perSecond * (1 + rate / 100))));
 }

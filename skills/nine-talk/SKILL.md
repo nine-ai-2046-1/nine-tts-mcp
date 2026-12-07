@@ -60,6 +60,7 @@ python3 "$SKILL/scripts/talk.py" say "九仔，今日天氣好好，記得食飯
 - 要等播完才繼續（做示範、連續幾句要排隊）→ 加 `--fg`。
 - 只想要檔案唔出聲 → `--no-play`（之後可用 `play` 播）。
 - 換聲 → `--voice zh-CN-XiaoxiaoNeural`（粵語預設 `zh-HK-HiuGaaiNeural`）。
+- 換速 → `--rate 10`（快一成；-50 至 100，0 = 原速）。冇指定就讀 `~/.config/nine-tts-mcp/rate`。
 - 太長等耐就加 `--timeout 秒`。
 
 **`@talk` 後面嘅文字就係要讀嘅原文**：唔加解釋、唔覆述、唔幫佢改寫（除非佢叫你改）。

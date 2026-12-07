@@ -102,6 +102,7 @@ def play(path: Path, foreground: bool) -> int | None:
 
 
 VOICE_FILE = Path(os.path.expanduser("~/.config/nine-tts-mcp/voice"))
+RATE_FILE = Path(os.path.expanduser("~/.config/nine-tts-mcp/rate"))
 
 
 def _default_voice():
@@ -111,12 +112,22 @@ def _default_voice():
         return None
 
 
+def _default_rate():
+    try:
+        return int(RATE_FILE.read_text().strip())
+    except (OSError, ValueError):
+        return None
+
+
 def cmd_say(args):
     # --wait 0：唔要 bridge 自己輪詢，否則 stdout 會有兩份 JSON
     tts_args = ["tts", args.text, "--wait", "0"]
     voice = args.voice or _default_voice()
     if voice:
         tts_args += ["--voice", voice]
+    rate = args.rate if args.rate is not None else _default_rate()
+    if rate is not None:
+        tts_args += ["--rate", str(rate)]
     out = bridge(tts_args, args.agent)
     job_id = out.get("job_id")
     if not job_id:
@@ -258,6 +269,8 @@ def main():
     s = sub.add_parser("say", help="文字轉語音並播放")
     s.add_argument("text")
     s.add_argument("--voice", default=None)
+    s.add_argument("--rate", type=int, default=None,
+                   help="語速相對百分比（-50 至 100）：10 = 快一成")
     s.add_argument("--fg", action="store_true", help="前台播放（等播完才返回）")
     s.add_argument("--no-play", action="store_true", help="只下載唔播")
     s.add_argument("--timeout", type=int, default=90)

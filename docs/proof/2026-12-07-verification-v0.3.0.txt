@@ -1,0 +1,70 @@
+== 目標: https://nine-tts-mcp.gee2046.com   agent: verify-suite ==
+
+[1] 邊緣／Worker gate
+  ✔ 冇 gate → 403
+  ✔ 錯 gate → 403
+  ✔ health 有 gate → 200
+  ✔ health 冇 gate → 403
+  ✔ health.version 有值
+
+[2] per-agent 認證
+  ✔ 冇 agent header → 401
+  ✔ 錯 key → 401
+  ✔ 不存在 agent → 401
+
+[3] MCP 協議
+  ✔ initialize serverInfo.name
+  ✔ initialize protocolVersion
+  ✔ GET /mcp → 405
+  ✔ 壞 JSON → 400
+  ✔ notification → 202
+  ✔ tools/list 有 3 個 tool
+  ✔ tool 名齊全
+  ✔ 未知 method → -32601
+  ✔ 未知 tool → -32602
+
+[4] quota tool
+  ✔ quota_used 係數字
+  ✔ quota_remain 係數字
+  ✔ f0_limit = 500000
+
+[5] tts → job → 下載
+  ✔ tts 回 job_id (53dc003f145a402883fef15b71d9934c)
+  ✔ chars 計得正確（13 字）
+  ✔ job 最終 status = success
+  ✔ 有 download_url
+  ✔ 下載 → 200
+  ✔ content-type = audio/mpeg
+  ✔ 音檔大小 24624 bytes
+  ✔ 檔案係真 mp3
+  ✔ HEAD 探測 → 200
+  ✔ HEAD content-type = audio/mpeg
+  ✔ HEAD 帶 .mp3 檔名
+
+[6] 下載保護
+  ✔ 錯 token → 403
+  ✔ 冇 token → 401
+  ✔ 不存在 job → 404
+  ✔ 亂咁嘅 id → 400
+
+[7] 輸入限制
+  ✔ 空白文字 → EMPTY_TEXT
+  ✔ 超字數 → TEXT_TOO_LONG
+  ✔ 講明多咗 50 字
+  ✔ max_chars_per_call = 1200
+  ✔ 未知語音 → UNKNOWN_VOICE
+  ✔ 未知 job → JOB_NOT_FOUND
+
+[8] quota 真係有扣
+  ✔ quota_used 由 188 升到 201
+
+[9] per-agent RPM 限流（Durable Object）
+  ✔ 5 次之內最多 3 次放行（實際 3 次）
+  ✔ 超過 rpm 後回 429（2 次）
+
+[10] 語速 rate（v0.3.0）
+  ✔ rate=10 原樣回傳
+  ✔ 超範圍 rate=999 夾到 100
+  ✔ 低於範圍 rate=-99 夾到 -50
+
+== PASS=47 FAIL=0 ==

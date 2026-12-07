@@ -48,6 +48,7 @@ python3 "$SKILL/scripts/admin.py" check
 | `admin.py mcp-config [--agent id]` | 印 MCP client JSON：remote HTTP 版＋`npx mcp-remote` stdio 版 |
 | `admin.py voices` | 列語音（含 `cantonese_female`） |
 | `admin.py set-voice <name>` | 設預設語音（nine-talk 同 recap 即刻跟） |
+| `admin.py set-rate <n>` | 設語速（-50 至 100，10 = 快一成） |
 | `admin.py preview <name> [--fg]` | 試聽 |
 | `admin.py cue` | 重下載兩句 cue |
 

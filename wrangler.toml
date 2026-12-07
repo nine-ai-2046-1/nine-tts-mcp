@@ -5,7 +5,7 @@ workers_dev = false
 
 # ── 可調參數 ───────────────────────────────────────────────────────────────
 [vars]
-VERSION = "0.2.1"
+VERSION = "0.3.0"
 AZURE_SPEECH_REGION = "eastasia"
 # Azure Speech F0 每月免費額度（Neural TTS，字元）
 F0_MONTHLY_CHAR_LIMIT = "500000"

@@ -31,6 +31,21 @@ python3 "$SKILL/scripts/admin.py" set-voice zh-HK-HiuMaanNeural      # 設做預
 `$SKILL` = `…/.user_skills/nine-tts-admin`（admin.py 在 `nine-tts-admin/scripts/`；本 skill 唔另備程式，
 避免兩份邏輯走樣）。
 
+## 語速
+
+同「換聲」一樣係用戶端設定，唔需要改 Worker：
+
+```bash
+python3 "$SKILL/scripts/admin.py" set-rate 10    # 快一成（現時預設）
+python3 "$SKILL/scripts/admin.py" set-rate 0     # 還原原速
+python3 "$SKILL/scripts/admin.py" set-rate 15    # 再快啲
+```
+
+- 範圍 `-50` 至 `100`（10 = 快一成，-10 = 慢一成，0 = 原速）。
+- 寫入 `~/.config/nine-tts-mcp/rate`，`nine-talk` 同 voice-chat recap 即刻跟。
+- 只改速度，**唔改音高**（Azure SSML `prosody rate`，唔係 ffmpeg 硬拉）。
+- 兩句預載 cue 係固定 mp3，改 rate 後唔會自動變。
+
 ## 設定之後
 
 - 寫入 `~/.config/nine-tts-mcp/voice`（600），`nine-talk`、`start-voice-chat` 嘅 recap 即刻跟。

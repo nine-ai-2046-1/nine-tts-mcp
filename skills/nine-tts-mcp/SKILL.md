@@ -43,6 +43,7 @@ python3 "$S" config                          # 印 MCP client 安裝 JSON
 |---|---|
 | `@tts 今日天氣好好，一齊去飲茶` | 直接 `tts`，完成後交付音檔 |
 | `@tts --voice zh-HK-WanLungNeural 早晨` | 指定男聲 |
+| `@tts --rate 10 早晨` | 語速快一成（-50 至 100，0 = 原速；只改速度，唔改音高） |
 | `@quota` | 跑 `quota`，用表格講已用／剩餘 |
 | `@tts-config` | 跑 `config`，把 JSON 貼出來方便複製到其他 client |
 

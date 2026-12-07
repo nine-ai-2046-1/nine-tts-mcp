@@ -156,6 +156,11 @@ def cmd_check(a):
     cue_dir = Path(os.path.expanduser("~/.config/nine-voice-chat/cues"))
     add("voice cue", all((cue_dir / f"{k}.mp3").exists() for k in ("start", "stop")), str(cue_dir))
 
+    vf = CFG / "voice"
+    rf = CFG / "rate"
+    add("預設 voice", True, (vf.read_text().strip() if vf.exists() else "zh-HK-HiuGaaiNeural"))
+    add("預設 rate", True, (rf.read_text().strip() if rf.exists() else "0（原速）"))
+
     add("player", bool(shutil.which("afplay") or shutil.which("mpv") or shutil.which("ffplay")),
         shutil.which("afplay") or shutil.which("ffplay") or "冇")
 
@@ -221,11 +226,24 @@ def list_voices() -> list[dict]:
     return rows
 
 
+def cmd_set_rate(a):
+    if not -50 <= a.rate <= 100:
+        die("rate 範圍 -50 至 100（10 = 快一成，0 = 原速）")
+    CFG.mkdir(parents=True, exist_ok=True)
+    f = CFG / "rate"
+    f.write_text(f"{a.rate}\n")
+    f.chmod(0o600)
+    out({"ok": True, "rate": a.rate, "file": str(f),
+         "note": "nine-talk 同 recap 即刻跟；兩句預載 cue 唔會變（要重生成）"})
+
+
 def cmd_voices(_a):
     vf = CFG / "voice"
     cur = vf.read_text().strip() if vf.exists() else "zh-HK-HiuGaaiNeural"
     rows = list_voices()
-    out({"ok": True, "current": cur, "count": len(rows), "voices": rows,
+    rf = CFG / "rate"
+    rate = int(rf.read_text().strip()) if rf.exists() else 0
+    out({"ok": True, "current": cur, "rate": rate, "count": len(rows), "voices": rows,
          "cantonese_female": [v["name"] for v in rows
                               if v["lang"] == "粵語" and v["gender"] == "女"]})
 
@@ -281,6 +299,10 @@ def main():
     sub.add_parser("agents", help="列本機 agent").set_defaults(fn=cmd_agents)
     sub.add_parser("cue", help="重下載 cue").set_defaults(fn=cmd_cue)
     sub.add_parser("voices", help="列語音").set_defaults(fn=cmd_voices)
+
+    r = sub.add_parser("set-rate", help="設定語速（相對百分比）")
+    r.add_argument("rate", type=int)
+    r.set_defaults(fn=cmd_set_rate)
 
     v = sub.add_parser("set-voice", help="設定預設語音")
     v.add_argument("voice")

@@ -174,6 +174,16 @@ def bridge(args: list[str]) -> dict:
 VOICE_FILE = Path(os.path.expanduser("~/.config/nine-tts-mcp/voice"))
 
 
+RATE_FILE = Path(os.path.expanduser("~/.config/nine-tts-mcp/rate"))
+
+
+def default_rate() -> int | None:
+    try:
+        return int(RATE_FILE.read_text().strip())
+    except (OSError, ValueError):
+        return None
+
+
 def default_voice() -> str | None:
     try:
         v = VOICE_FILE.read_text().strip()
@@ -191,6 +201,9 @@ def speak(text: str, voice: str | None = None):
         voice = voice or default_voice()
         if voice:
             args += ["--voice", voice]
+        rate = default_rate()
+        if rate is not None:
+            args += ["--rate", str(rate)]
         res = bridge(args)
         job_id = res.get("job_id")
         if not job_id:

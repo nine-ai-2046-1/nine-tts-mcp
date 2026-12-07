@@ -191,5 +191,11 @@ else
 fi
 
 echo
+echo "[10] 語速 rate（v0.3.0）"
+check "rate=10 原樣回傳" "$(tool tts '{"text":"語速測試一句","rate":10}' | jget result.structuredContent.rate)" "10"
+check "超範圍 rate=999 夾到 100" "$(tool tts '{"text":"語速夾上限","rate":999}' | jget result.structuredContent.rate)" "100"
+check "低於範圍 rate=-99 夾到 -50" "$(tool tts '{"text":"語速夾下限","rate":-99}' | jget result.structuredContent.rate)" "-50"
+
+echo
 echo "== PASS=$PASS FAIL=$FAIL =="
 [[ "$FAIL" -eq 0 ]] || exit 1

@@ -16,6 +16,9 @@ import {
   isKnownVoice,
   normalizeText,
   preview,
+  normalizeRate,
+  RATE_MAX,
+  RATE_MIN,
   voiceLang,
 } from "./ssml";
 
@@ -96,6 +99,14 @@ const ttsTool: ToolDefinition = {
         type: "string",
         description: `語音名，預設 ${DEFAULT_VOICE}。可選：${Object.keys(VOICES).join(", ")}`,
       },
+      rate: {
+        type: "integer",
+        description:
+          `語速，相對百分比，預設 0（原速）。範圍 ${RATE_MIN}–${RATE_MAX}：` +
+          "10 = 快 10%，-10 = 慢 10%。只影響語速，唔影響音高。",
+        minimum: RATE_MIN,
+        maximum: RATE_MAX,
+      },
     },
     required: ["text"],
     additionalProperties: false,
@@ -125,6 +136,8 @@ const ttsTool: ToolDefinition = {
         default_voice: DEFAULT_VOICE,
       });
     }
+
+    const rate = normalizeRate(args.rate);
 
     const chars = countChars(text);
     if (chars > cfg.maxTextChars) {
@@ -161,6 +174,7 @@ const ttsTool: ToolDefinition = {
       status: "pending",
       chars,
       voice,
+      rate,
       createdAt: now,
       updatedAt: now,
       audioToken: newToken(),
@@ -173,6 +187,7 @@ const ttsTool: ToolDefinition = {
       jobId: job.id,
       chars,
       voice,
+      rate,
       preview: preview(text),
       ip: mcp.ip,
     });
@@ -185,8 +200,9 @@ const ttsTool: ToolDefinition = {
       status: "pending",
       chars,
       voice,
+      rate,
       lang: voiceLang(voice),
-      est_seconds: estimateSeconds(chars, voice),
+      est_seconds: estimateSeconds(chars, voice, rate),
       quota_used: reserved.agentUsed,
       quota_remain: reserved.f0Remain,
       agent_quota_remain: reserved.agentRemain,

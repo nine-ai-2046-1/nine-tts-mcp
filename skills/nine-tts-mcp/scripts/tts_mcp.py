@@ -190,7 +190,12 @@ class Mcp:
 
 # ── 指令 ────────────────────────────────────────────────────────────────
 def cmd_tts(mcp: Mcp, args):
-    out = mcp.call("tts", {"text": args.text, "voice": args.voice} if args.voice else {"text": args.text})
+    params = {"text": args.text}
+    if args.voice:
+        params["voice"] = args.voice
+    if getattr(args, "rate", None) is not None:
+        params["rate"] = args.rate
+    out = mcp.call("tts", params)
     print(json.dumps(out, ensure_ascii=False, indent=2))
     if out.get("job_id") and args.wait > 0:
         print("\n⏳ 等合成…", file=sys.stderr)
@@ -300,6 +305,8 @@ def main():
     t = sub.add_parser("tts", help="文字轉語音，回 job_id")
     t.add_argument("text")
     t.add_argument("--voice", default=None)
+    t.add_argument("--rate", type=int, default=None,
+                   help="語速相對百分比（-50 至 100）：10 = 快一成，-10 = 慢一成，0 = 原速")
     t.add_argument("--wait", type=int, default=60, help="合成後等幾秒（0 = 唔等）")
     t.set_defaults(func=cmd_tts)
 

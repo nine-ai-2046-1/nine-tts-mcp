@@ -14,6 +14,7 @@ export interface JobRecord {
   status: JobStatus;
   chars: number;
   voice: string;
+  rate?: number;
   createdAt: string;
   updatedAt: string;
   msg?: string;
@@ -61,6 +62,7 @@ export interface LogEntry {
   jobId: string;
   chars: number;
   voice: string;
+  rate?: number;
   preview: string;
   ip?: string;
 }
@@ -126,7 +128,7 @@ export async function runJob(env: Env, job: JobRecord, text: string): Promise<vo
         "X-Microsoft-OutputFormat": cfg.audioFormat,
         "User-Agent": `nine-tts-mcp/${cfg.version}`,
       },
-      body: buildSsml(text, job.voice),
+      body: buildSsml(text, job.voice, job.rate ?? 0),
       signal: AbortSignal.timeout(UPSTREAM_TIMEOUT_MS),
     });
 
