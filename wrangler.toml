@@ -1,0 +1,45 @@
+name = "nine-tts-mcp"
+main = "src/index.ts"
+compatibility_date = "2026-12-06"
+workers_dev = false
+
+# ── 可調參數 ───────────────────────────────────────────────────────────────
+[vars]
+VERSION = "0.1.0"
+AZURE_SPEECH_REGION = "eastasia"
+# Azure Speech F0 每月免費額度（Neural TTS，字元）
+F0_MONTHLY_CHAR_LIMIT = "500000"
+# 單次請求字數上限：1200 字 ≈ 4 分鐘語音、合成約 15 秒（Worker 背景預算 30 秒內）
+MAX_TEXT_CHARS = "1200"
+# 全服務每日字數上限（防一個壞 agent 一日燒光整月額度）
+DAILY_CHAR_CAP = "60000"
+# 音檔在雲上存活時間（秒）；過期由 KV TTL 自動刪
+AUDIO_TTL_SECONDS = "3600"
+# 新 agent 預設每月配額（字元）
+DEFAULT_AGENT_MONTHLY_QUOTA = "100000"
+AUDIO_FORMAT = "audio-24khz-48kbitrate-mono-mp3"
+# 總開關：true = 全部 TTS 拒絕（其他 endpoint 照行）
+TTS_DISABLED = "false"
+
+[[kv_namespaces]]
+binding = "TTS_AGENTS"
+id = "6dbc47c09f7545378c1e7fcd89d32bf9"
+
+[[kv_namespaces]]
+binding = "TTS_MCP_STATE"
+id = "c3a399febe60437eb693cef26874cccc"
+
+# per-agent RPM（每 colo）
+[[unsafe.bindings]]
+name = "TTS_RL"
+type = "ratelimit"
+namespace_id = "2001"
+simple = { limit = 30, period = 60 }
+
+[[routes]]
+pattern = "nine-tts-mcp.gee2046.com"
+custom_domain = true
+
+[observability]
+enabled = true
+head_sampling_rate = 1

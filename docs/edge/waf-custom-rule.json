@@ -1,0 +1,17 @@
+{
+  "_comment": "權威設定：Cloudflare zone gee2046.com 的 custom rule（第二條）。部署方式見 docs/edge/README.md。",
+  "zone": "e40828ce3795a535eaf2a716fd97b683",
+  "phase": "http_request_firewall_custom",
+  "rule": {
+    "id": "02664723cc224e98b18e111b7043f11f",
+    "description": "require-tts-gate",
+    "action": "block",
+    "enabled": true,
+    "expression": "http.host eq \"nine-tts-mcp.gee2046.com\" and not starts_with(http.request.uri.path, \"/audio/\") and not any(http.request.headers[\"x-nine-gate\"][*] ne \"\")"
+  },
+  "notes": [
+    "/audio/ 故意排除：下載連結要在電話／瀏覽器直接開，靠 job 內的一次性 token 保護（ttl 1 小時）。",
+    "header 名稱是 x-nine-gate（nine-rely 用 x-nine-rely-gate，兩者分開）。",
+    "Worker 內仍然會再驗一次 gate 值，所以就算這條規則被誤刪，未授權請求仍然 401/403。"
+  ]
+}

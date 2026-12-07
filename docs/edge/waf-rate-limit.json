@@ -1,0 +1,23 @@
+{
+  "_comment": "權威設定：Cloudflare zone gee2046.com 的 rate limiting rule。免費方案只准 1 條，所以與 nine-rely 共用同一條，靠 host 條件分流。",
+  "zone": "e40828ce3795a535eaf2a716fd97b683",
+  "phase": "http_ratelimit",
+  "rule": {
+    "id": "b468f795d0fb4441ab4a013ec0667e86",
+    "description": "edge-abuse-guard",
+    "action": "block",
+    "enabled": true,
+    "expression": "(http.host eq \"nine-rely.gee2046.com\" or http.host eq \"nine-tts-mcp.gee2046.com\")",
+    "ratelimit": {
+      "characteristics": ["ip.src", "cf.colo.id"],
+      "period": 10,
+      "requests_per_period": 60,
+      "mitigation_timeout": 10
+    }
+  },
+  "notes": [
+    "免費方案限制：只准 1 條 rate limiting rule、period 最短 10 秒、mitigation 最長 10 秒。",
+    "characteristics 必須包含 cf.colo.id，否則 API 回 20155。",
+    "改這條規則會同時影響 nine-rely，所以只在需要時改，改完兩邊都要驗。"
+  ]
+}
