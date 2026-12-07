@@ -79,10 +79,10 @@
 
 ## 已開 gate 嘅機（2026-12-07）
 
-| 機 | gate（前 8 位） |
+| 機 | gate |
 |---|---|
-| macbook-air | `b4f9c670…` |
-| sz-opencode | `db7b0ded…` |
-| grok-bot | `54bbfd4b…` |
+| macbook-air | 已開（值不外貼） |
+| sz-opencode | 已開（值不外貼） |
+| grok-bot | 已開（值不外貼） |
 
 完整值在管理機 `~/.config/nine-tts-mcp/gates.tsv`（600）。
