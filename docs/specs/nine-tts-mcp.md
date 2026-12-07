@@ -19,7 +19,7 @@ agent ─ HTTP ─▶ Cloudflare 邊緣
                  └─ Worker: nine-tts-mcp
                       ├─ gate 驗證（TTS_GATES，逗號分隔多機）
                       ├─ agent 認證（KV: agent:<id> → 明文 key）
-                      ├─ per-agent RPM（RateLimit binding）
+                      ├─ per-agent RPM（Durable Object，強一致計數）
                       ├─ tts → 檢查字數 → reserve quota → 建 job → waitUntil 合成
                       ├─ job → 讀 job 狀態 + 限時下載 URL
                       └─ quota → 讀本月帳本
@@ -118,3 +118,25 @@ Azure Monitor 的 `SynthesizedCharacters` 是官方計費數字（每月重置�
 - 唔做 batch synthesis / 長文自動分段（想保持 30 秒預算內可預測）。
 - 唔做自訂 SSML（防注入，只接受純文字 + 語音白名單）。
 - 唔做用戶自助 dashboard（agent 憑證由 CLI 簽發；KV dashboard 已可複製 key）。
+## 附錄：per-agent 限流為何改用 Durable Object（2026-12-07 實測）
+
+原本照 nine-rely 用 Workers 內建 RateLimit binding（`[[unsafe.bindings]] type = "ratelimit"`，
+`simple = { limit = 30, period = 60 }`）。上線後做壓測發現 **完全冇 429**：
+
+| 測試 | 方法 | 結果 |
+|---|---|---|
+| A | 38 個獨立 HTTP 請求，每個只 `limit()` 一次（HKG colo） | 全部 200，0 個拒絕 |
+| B | 同一個請求內連續呼叫 `limit()` 35 次 | 第 31 次開始拒絕（31 准 / 4 拒） |
+| C | 連續 3 個請求，每個在內部跑 35 次 `limit()`（同一 key） | 三次結果一模一樣（31/4），**冇累積** |
+
+B 證明 binding 本身會計數；A/C 證明它的計數**不會跨請求累積**。即係對「一個請求只檢查一次」
+的真實流量，30 rpm 等於冇限。原因未在 Cloudflare 文件找到明確說明（可能係 binding 狀態
+per-isolate / per-request 生命週期），亦不影響結論。
+
+**改法**：`src/ratelimit.ts` 用 Durable Object（`RateLimiter`，`new_sqlite_classes` migration v1），
+一個 agent 一個實例（`idFromName("agent:<agent-id>")`），固定 60 秒窗口：
+- 記憶體內計數為即時來源，`storage.put` 只係 best effort 備份（isolate 被回收後仍接得住）
+- `setAlarm` 在窗口結束時清走 storage
+- 超過 `agent.rpm` 回 429 `rate_limited`，訊息帶剩餘秒數
+
+`verify.sh` 加了第 [9] 段：用 `rl-probe` agent（rpm=3）連打 5 次，斷言前 3 次 200、之後有 429。

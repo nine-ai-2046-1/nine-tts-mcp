@@ -92,9 +92,10 @@ async function handleMcp(request: Request, env: Env, ctx: ExecutionContext): Pro
 
   // ── 第 3 層：per-agent RPM
   const rpm = typeof agent.rpm === "number" && agent.rpm > 0 ? agent.rpm : 30;
-  const limited = await env.TTS_RL.limit({ key: agent.id });
+  const limiter = env.RATE_LIMITER.get(env.RATE_LIMITER.idFromName(`agent:${agent.id}`));
+  const limited = await limiter.take(rpm, 60_000);
   if (!limited.success) {
-    return rpcErrorResponse(429, -32003, `rate_limited: 每分鐘上限 ${rpm} 次`);
+    return rpcErrorResponse(429, -32003, `rate_limited: 每分鐘上限 ${rpm} 次（${Math.ceil(limited.resetIn / 1000)} 秒後重試）`);
   }
 
   if (request.method !== "POST") {
@@ -141,6 +142,8 @@ function sessionId(agentId: string): string {
   return `nine-tts-${agentId}`;
 }
 
+export { RateLimiter } from "./ratelimit";
+
 export default {
   async fetch(request: Request, env: Env, ctx: ExecutionContext): Promise<Response> {
     const url = new URL(request.url);
@@ -170,6 +173,22 @@ export default {
         gates: splitGates(env).length,
         ts: new Date().toISOString(),
       });
+    }
+
+    if (path === "/__rlcheck") {
+      // 診斷用：用一次性 probe key 連續打 35 次，睇 rate limit binding 有冇真的擋。
+      if (!(await checkGate(env, request.headers.get("x-nine-gate")))) {
+        return json({ ok: false, error: "gate_required" }, 403);
+      }
+      const probe = `probe:${crypto.randomUUID()}`;
+      const stub = env.RATE_LIMITER.get(env.RATE_LIMITER.idFromName(probe));
+      const results: boolean[] = [];
+      for (let i = 0; i < 35; i++) {
+        const r = await stub.take(30, 60_000);
+        results.push(r.success);
+      }
+      const denied = results.filter((x) => !x).length;
+      return json({ ok: true, probe, denied, allowed: results.length - denied, firstDeniedAt: results.indexOf(false) });
     }
 
     if (path === "/mcp") {

@@ -1,6 +1,6 @@
 {
   "name": "nine-tts-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "MCP server on Cloudflare Workers for Azure Speech TTS: per-agent auth, character quota, job polling, expiring download URLs.",

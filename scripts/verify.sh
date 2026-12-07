@@ -7,7 +7,12 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 CFG="$HOME/.config/nine-tts-mcp"
 TOML_URL="$(grep -E '^\s*pattern' "$ROOT/wrangler.toml" | head -1 | sed -E 's/.*"(.*)".*/https:\/\/\1/')"
 
-AGENT_ENV="$(ls -t "$CFG"/agent-*.env 2>/dev/null | head -1 || true)"
+# 主測試用專用 agent（rpm 高，唔會被限流干擾）；冇就用最新一個
+if [[ -f "$CFG/agent-verify-suite.env" ]]; then
+  AGENT_ENV="$CFG/agent-verify-suite.env"
+else
+  AGENT_ENV="$(ls -t "$CFG"/agent-*.env 2>/dev/null | head -1 || true)"
+fi
 if [[ -n "$AGENT_ENV" ]]; then
   set -a; . "$AGENT_ENV"; set +a
 fi
@@ -153,6 +158,31 @@ Q2="$(tool quota '{}')"
 USED2="$(echo "$Q2" | jget result.structuredContent.quota_used)"
 [[ "$USED2" =~ ^[0-9]+$ ]] || USED2=0
 if [[ "$USED2" -ge $((USED1 + 13)) ]]; then ok "quota_used 由 $USED1 升到 $USED2"; else bad "quota 冇增加" "$USED1 → $USED2"; fi
+
+echo
+echo "[9] per-agent RPM 限流（Durable Object）"
+RL_ENV="$CFG/agent-rl-probe.env"
+if [[ -f "$RL_ENV" ]]; then
+  (
+    set -a; . "$RL_ENV"; set +a
+    for i in 1 2 3 4 5; do
+      curl -sS -o /dev/null -w '%{http_code}\n' -X POST "$BASE_URL/mcp" \
+        -H 'content-type: application/json' \
+        -H "x-nine-gate: $GATE" \
+        -H "x-nine-agent-id: $NINE_TTS_AGENT_ID" \
+        -H "x-nine-agent-key: $NINE_TTS_AGENT_KEY" \
+        -d '{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"quota","arguments":{}}}'
+    done
+  ) > /tmp/tts-rl.$$ 2>/dev/null
+  N429="$(grep -c '^429$' /tmp/tts-rl.$$ || true)"
+  N200="$(grep -c '^200$' /tmp/tts-rl.$$ || true)"
+  # 60 秒窗口內最多放行 rpm(=3) 次；窗口未完時可能一次都唔放行，故用 <= 判斷
+  if [[ "${N200:-0}" -le 3 ]]; then ok "5 次之內最多 3 次放行（實際 ${N200} 次）"; else bad "限流失效" "200 次數 ${N200}"; fi
+  if [[ "${N429:-0}" -ge 1 ]]; then ok "超過 rpm 後回 429（${N429} 次）"; else bad "冇 429" "codes: $(tr '\n' ' ' < /tmp/tts-rl.$$)"; fi
+  rm -f /tmp/tts-rl.$$
+else
+  bad "缺少 agent-rl-probe.env" "跳過限流測試"
+fi
 
 echo
 echo "== PASS=$PASS FAIL=$FAIL =="

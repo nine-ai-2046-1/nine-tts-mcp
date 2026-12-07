@@ -25,7 +25,7 @@ agent ──quota──▶ 今個月用咗幾多、仲剩幾多
 |---|---|---|
 | 1. 邊緣 gate | Cloudflare WAF custom rule | 冇 `x-nine-gate` header → 邊緣直接 403，**唔會入 Worker、唔會扣 quota** |
 | 2. 邊緣限流 | Cloudflare rate limiting | 同一 IP + colo 10 秒內超過 60 次 → 封 10 秒 |
-| 3. Worker 內 | per-agent 認證 + RPM + 月度 quota + 每日總上限 | 錯 key 401、太密 429、超額拒絕並講明多咗幾多字 |
+| 3. Worker 內 | per-agent 認證 + RPM（Durable Object 計數）+ 月度 quota + 每日總上限 | 錯 key 401、太密 429、超額拒絕並講明多咗幾多字 |
 
 再加：`MAX_TEXT_CHARS` 單次上限、`DAILY_CHAR_CAP` 全服務每日上限、`TTS_DISABLED` 一鍵停機。
 
@@ -49,7 +49,7 @@ curl -sS https://nine-tts-mcp.gee2046.com/mcp \
   -d '{"jsonrpc":"2.0","id":1,"method":"tools/list","params":{}}'
 ```
 
-完整端到端自檢：`bash scripts/verify.sh`（39 項，會真的合成一段 13 字的粵語）。
+完整端到端自檢：`bash scripts/verify.sh`（41 項，會真的合成一段 13 字的粵語，並實測 rpm 429）。
 
 ## MCP client 設定
 
@@ -182,7 +182,7 @@ Agent 憑證本身放 KV（**明文**，方便你在 Cloudflare dashboard 自己
 | `unauthorized: unknown_agent` | 401 | agent-id 未登記 |
 | `unauthorized: agent_disabled` | 401 | agent 已停用 |
 | `unauthorized: bad_key` | 401 | key 唔對 |
-| `rate_limited` | 429 | 同一 agent 一分鐘內太密 |
+| `rate_limited` | 429 | 同一 agent 一分鐘內太密（預設 30 次／分鐘，訊息會講幾多秒後可重試）|
 | `TEXT_TOO_LONG` | tool error | 超過單次字數上限（附 `over_by`） |
 | `EMPTY_TEXT` | tool error | 得空白 |
 | `AGENT_QUOTA_EXCEEDED` | tool error | 自己本月配額用完 |
@@ -217,7 +217,7 @@ scripts/
   gate-add / gate-list                    一機一 gate
   logs                                   逐日呼叫紀錄
   azure-usage                            同 Azure 官方用量對帳
-  verify.sh                              39 項端到端驗證
+  verify.sh                              41 項端到端驗證
 docs/
   specs/           設計規格
   edge/            WAF 規則權威 JSON

@@ -1,4 +1,5 @@
 // 執行環境型別與參數讀取。所有數字都有預設值，缺 var 不會炸。
+import type { RateLimiter } from "./ratelimit";
 export interface RateLimitBinding {
   limit(options: { key: string }): Promise<{ success: boolean }>;
 }
@@ -6,7 +7,7 @@ export interface RateLimitBinding {
 export interface Env {
   TTS_AGENTS: KVNamespace;
   TTS_MCP_STATE: KVNamespace;
-  TTS_RL: RateLimitBinding;
+  RATE_LIMITER: DurableObjectNamespace<RateLimiter>;
 
   // secrets
   AZURE_SPEECH_KEY: string;

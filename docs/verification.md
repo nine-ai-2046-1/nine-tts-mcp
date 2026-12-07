@@ -1,5 +1,26 @@
 # 驗證紀錄
 
+## 2026-12-07 — v0.2.0 per-agent 限流改用 Durable Object
+
+環境：`nine-tts-mcp.gee2046.com`（Worker version `fafc1ea8`）、Azure `f0-speech-eastasia`（F0, eastasia）。
+
+```
+== PASS=41 FAIL=0 ==
+```
+
+原始輸出：[`docs/proof/2026-12-07-verification-v0.2.0.txt`](proof/2026-12-07-verification-v0.2.0.txt)
+
+新增組別：
+
+| 組 | 項目 |
+|---|---|
+| [9] per-agent RPM | 用 `rl-probe`（rpm=3）連打 5 次：60 秒窗口內最多 3 次放行、其餘 429（`rate_limited`，訊息帶剩餘秒數）|
+
+同時修正：`verify.sh` 主體改用專用 `verify-suite`（rpm=1000）agent，避免被自身限流干擾。
+
+已知限制：Workers 內建 RateLimit binding 對「每請求只檢查一次」的流量無效（實測見
+[`docs/specs/nine-tts-mcp.md`](specs/nine-tts-mcp.md) 附錄），已棄用並改 Durable Object。
+
 ## 2026-12-07 — v0.1.0 首次上線
 
 環境：`nine-tts-mcp.gee2046.com`（Worker version `00fabb94`）、Azure `f0-speech-eastasia`（F0, eastasia）。

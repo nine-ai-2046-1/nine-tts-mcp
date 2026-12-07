@@ -5,7 +5,7 @@ workers_dev = false
 
 # ── 可調參數 ───────────────────────────────────────────────────────────────
 [vars]
-VERSION = "0.1.0"
+VERSION = "0.2.0"
 AZURE_SPEECH_REGION = "eastasia"
 # Azure Speech F0 每月免費額度（Neural TTS，字元）
 F0_MONTHLY_CHAR_LIMIT = "500000"
@@ -29,12 +29,15 @@ id = "6dbc47c09f7545378c1e7fcd89d32bf9"
 binding = "TTS_MCP_STATE"
 id = "c3a399febe60437eb693cef26874cccc"
 
-# per-agent RPM（每 colo）
-[[unsafe.bindings]]
-name = "TTS_RL"
-type = "ratelimit"
-namespace_id = "2001"
-simple = { limit = 30, period = 60 }
+# per-agent RPM（確定性計數，一個 agent 一個 DO 實例）
+# 註：Workers 內建 RateLimit binding 實測唔會跨請求累積，已棄用
+[[durable_objects.bindings]]
+name = "RATE_LIMITER"
+class_name = "RateLimiter"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RateLimiter"]
 
 [[routes]]
 pattern = "nine-tts-mcp.gee2046.com"
