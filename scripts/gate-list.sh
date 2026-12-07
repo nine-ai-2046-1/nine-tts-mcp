@@ -12,4 +12,4 @@ fi
 printf '%-20s %s\n' "machine" "gate(前8)"
 awk -F'\t' 'NF>=2 && $2!="" {printf "%-20s %s…\n", $1, substr($2,1,8)}' "$GATES"
 echo
-echo "全部 gate 都收在 $GATES（600）。要換機：scripts/gate-add.sh <機名> 會即時輪換。"
+echo "全部 gate 都收在 ${GATES}（600）。要換機：scripts/gate-add.sh <機名> 會即時輪換。"
