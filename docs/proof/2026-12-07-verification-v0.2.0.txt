@@ -29,7 +29,7 @@
   ✔ f0_limit = 500000
 
 [5] tts → job → 下載
-  ✔ tts 回 job_id (afdf71d42eb841b5b7e45633e3ce0faf)
+  ✔ tts 回 job_id (3d60e36b2c544a4f8da01d429860341e)
   ✔ chars 計得正確（13 字）
   ✔ job 最終 status = success
   ✔ 有 download_url
@@ -53,10 +53,10 @@
   ✔ 未知 job → JOB_NOT_FOUND
 
 [8] quota 真係有扣
-  ✔ quota_used 由 39 升到 52
+  ✔ quota_used 由 52 升到 65
 
 [9] per-agent RPM 限流（Durable Object）
-  ✔ 5 次之內最多 3 次放行（實際 0 次）
-  ✔ 超過 rpm 後回 429（5 次）
+  ✔ 5 次之內最多 3 次放行（實際 3 次）
+  ✔ 超過 rpm 後回 429（2 次）
 
 == PASS=41 FAIL=0 ==

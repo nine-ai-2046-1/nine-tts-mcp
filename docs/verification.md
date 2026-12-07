@@ -2,7 +2,7 @@
 
 ## 2026-12-07 — v0.2.0 per-agent 限流改用 Durable Object
 
-環境：`nine-tts-mcp.gee2046.com`（Worker version `fafc1ea8`）、Azure `f0-speech-eastasia`（F0, eastasia）。
+環境：`nine-tts-mcp.gee2046.com`（Worker version `93126ab5`）、Azure `f0-speech-eastasia`（F0, eastasia）。
 
 ```
 == PASS=41 FAIL=0 ==

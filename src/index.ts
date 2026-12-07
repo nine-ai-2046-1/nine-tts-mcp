@@ -180,7 +180,8 @@ export default {
       if (!(await checkGate(env, request.headers.get("x-nine-gate")))) {
         return json({ ok: false, error: "gate_required" }, 403);
       }
-      const probe = `probe:${crypto.randomUUID()}`;
+      // 固定 key：避免每次呼叫都新建一個 DO 實例
+      const probe = "probe:diagnostic";
       const stub = env.RATE_LIMITER.get(env.RATE_LIMITER.idFromName(probe));
       const results: boolean[] = [];
       for (let i = 0; i < 35; i++) {
